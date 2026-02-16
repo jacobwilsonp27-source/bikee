@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>3D Bike Race 🏍️</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { margin: 0; overflow: hidden; background: black; }
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-family: Arial;
+        }
+    </style>
+</head>
+<body>
+
+<div id="info">🏍️ Arrow Keys / Swipe Left-Right to Move</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<script>
+let scene = new THREE.Scene();
+let camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+let renderer = new THREE.WebGLRenderer();
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// Road
+let roadGeometry = new THREE.PlaneGeometry(10, 200);
+let roadMaterial = new THREE.MeshBasicMaterial({color: 0x333333});
+let road = new THREE.Mesh(roadGeometry, roadMaterial);
+road.rotation.x = -Math.PI / 2;
+scene.add(road);
+
+// Bike (Simple cube for now)
+let bikeGeometry = new THREE.BoxGeometry(1, 1, 2);
+let bikeMaterial = new THREE.MeshBasicMaterial({color: 0xff0000});
+let bike = new THREE.Mesh(bikeGeometry, bikeMaterial);
+bike.position.y = 0.5;
+bike.position.z = 5;
+scene.add(bike);
+
+// Obstacles
+let obstacles = [];
+
+function createObstacle() {
+    let geometry = new THREE.BoxGeometry(1,1,1);
+    let material = new THREE.MeshBasicMaterial({color: 0xffff00});
+    let obstacle = new THREE.Mesh(geometry, material);
+    obstacle.position.x = (Math.random() - 0.5) * 8;
+    obstacle.position.y = 0.5;
+    obstacle.position.z = -50;
+    scene.add(obstacle);
+    obstacles.push(obstacle);
+}
+
+setInterval(createObstacle, 1000);
+
+camera.position.y = 5;
+camera.position.z = 10;
+camera.lookAt(bike.position);
+
+// Keyboard Controls
+document.addEventListener("keydown", (event) => {
+    if(event.key === "ArrowLeft") bike.position.x -= 0.5;
+    if(event.key === "ArrowRight") bike.position.x += 0.5;
+});
+
+// Mobile Swipe
+let startX;
+window.addEventListener("touchstart", e => {
+    startX = e.touches[0].clientX;
+});
+
+window.addEventListener("touchend", e => {
+    let endX = e.changedTouches[0].clientX;
+    if(endX - startX > 50) bike.position.x += 0.5;
+    if(startX - endX > 50) bike.position.x -= 0.5;
+});
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    obstacles.forEach(obstacle => {
+        obstacle.position.z += 0.5;
+
+        // Collision detection
+        if(
+            Math.abs(obstacle.position.x - bike.position.x) < 1 &&
+            Math.abs(obstacle.position.z - bike.position.z) < 1
+        ){
+            alert("Game Over!");
+            location.reload();
+        }
+    });
+
+    renderer.render(scene, camera);
+}
+
+animate();
+
+// Resize support
+window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+
+</body>
+</html>
